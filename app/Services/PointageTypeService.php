@@ -263,6 +263,9 @@ final class PointageTypeService
         if ($ecart > $tolerance) {
             return 'RETARD';
         }
+        if ($type === 'CHECK_IN') {
+            return 'VALIDE';
+        }
         if ($ecart < -$tolerance) {
             return 'ANORMAL';
         }
