@@ -85,10 +85,10 @@ final class PointageTypeServiceTest extends CIUnitTestCase
         ], $horaires);
         $this->assertSame('RETARD', $retard[0]['statut_calcul']);
 
-        $anormal = $service->determinerTypesEtStatuts([
+        $arriveeAnticipee = $service->determinerTypesEtStatuts([
             ['id' => 1, 'date_pointage' => '2026-10-03 07:19:00'],
         ], $horaires);
-        $this->assertSame('ANORMAL', $anormal[0]['statut_calcul']);
+        $this->assertSame('VALIDE', $arriveeAnticipee[0]['statut_calcul']);
 
         $sansPlagePause = $service->determinerTypesEtStatuts([
             ['id' => 1, 'date_pointage' => '2026-10-03 07:30:00'],
@@ -97,6 +97,21 @@ final class PointageTypeServiceTest extends CIUnitTestCase
         ], [$horaires[0], $horaires[3]]);
         $this->assertSame('BREAK_OUT', $sansPlagePause[1]['type_evenement']);
         $this->assertSame('UNKNOWN', $sansPlagePause[1]['statut_calcul']);
+    }
+
+    public function testEarlyCheckInsAreValidRegardlessOfHowEarlyTheyAre(): void
+    {
+        $service = new PointageTypeService();
+        $horaire = [['type' => 'CHECK_IN', 'debut' => '07:30', 'fin' => '08:15', 'tolerance_min' => 10]];
+        foreach (['06:30', '06:50', '07:10', '07:20'] as $index => $heure) {
+            $resultat = $service->determinerTypesEtStatuts(
+                [['id' => $index + 1, 'date_pointage' => '2026-10-03 ' . $heure . ':00']],
+                $horaire
+            );
+
+            $this->assertSame('CHECK_IN', $resultat[0]['type_evenement']);
+            $this->assertSame('VALIDE', $resultat[0]['statut_calcul']);
+        }
     }
 
     public function testToleranceOverrideChangesOnlyCalculatedStatus(): void
