@@ -114,6 +114,42 @@ final class PointageTypeServiceTest extends CIUnitTestCase
         }
     }
 
+    public function testCheckOutsAtOrAfterScheduledTimeAreValid(): void
+    {
+        $service = new PointageTypeService();
+        $horaires = [
+            ['type' => 'CHECK_IN', 'debut' => '07:30', 'fin' => '08:15', 'tolerance_min' => 10],
+            ['type' => 'BREAK_OUT', 'debut' => '12:00', 'fin' => '12:01', 'tolerance_min' => 0],
+            ['type' => 'BREAK_IN', 'debut' => '14:00', 'fin' => '14:01', 'tolerance_min' => 10],
+            ['type' => 'CHECK_OUT', 'debut' => '17:30', 'fin' => '23:59', 'tolerance_min' => 0],
+        ];
+        $pointages = [
+            ['id' => 1, 'date_pointage' => '2026-10-03 07:20:00'],
+            ['id' => 2, 'date_pointage' => '2026-10-03 12:00:00'],
+            ['id' => 3, 'date_pointage' => '2026-10-03 14:00:00'],
+            ['id' => 4, 'date_pointage' => '2026-10-03 18:00:00'],
+        ];
+
+        $resultat = $service->determinerTypesEtStatuts($pointages, $horaires);
+        $this->assertSame('VALIDE', $resultat[0]['statut_calcul']);
+        $this->assertSame('CHECK_OUT', $resultat[3]['type_evenement']);
+        $this->assertSame('VALIDE', $resultat[3]['statut_calcul']);
+
+        $simulation = $service->simulerTypesEtStatutsParPlage([
+            ['id' => 5, 'date_pointage' => '2026-10-03 18:00:00'],
+        ], $horaires);
+        $this->assertSame('CHECK_OUT', $simulation[0]['type_evenement']);
+        $this->assertSame('VALIDE', $simulation[0]['statut_calcul']);
+
+        $departAnticipe = $service->determinerTypesEtStatuts([
+            ['id' => 6, 'date_pointage' => '2026-10-03 07:20:00'],
+            ['id' => 7, 'date_pointage' => '2026-10-03 12:00:00'],
+            ['id' => 8, 'date_pointage' => '2026-10-03 14:00:00'],
+            ['id' => 9, 'date_pointage' => '2026-10-03 17:19:00'],
+        ], $horaires);
+        $this->assertSame('ANORMAL', $departAnticipe[3]['statut_calcul']);
+    }
+
     public function testBreakStartIsValidUntilTheScheduledBreakReturnTime(): void
     {
         $service = new PointageTypeService();
