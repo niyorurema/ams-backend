@@ -9,6 +9,7 @@ Les administrateurs et les ressources humaines configurent les pointages depuis 
 - Chaque plage définit un type de pointage, une heure de début, une heure de fin et une tolérance en minutes.
 - L'heure de référence est le début de la plage pour l'arrivée et le début de pause, et la fin de la plage pour la fin de pause et le départ.
 - La tolérance d'une plage détermine à partir de combien de minutes de retard une arrivée ou une fin de pause est signalée. Les shifts conservent leur tolérance de calcul actuelle.
+- Pour le statut individuel d'un début de pause (`BREAK_OUT`), un pointage après l'heure cible reste valide jusqu'à l'heure attendue du retour (`BREAK_IN`). Pour une plage de retour technique d'une minute, son heure de début représente cette heure attendue. Au-delà, le statut de retard reprend la tolérance configurée du début de pause.
 
 ## Dossier personnel
 

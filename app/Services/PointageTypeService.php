@@ -40,6 +40,7 @@ final class PointageTypeService
         });
 
         $plagesParType = $this->indexerPlages($plagesHoraires);
+        $finFenetreDebutPause = $this->finFenetreDebutPause($plagesParType['BREAK_IN'] ?? []);
         $nombre = count($pointages);
         foreach ($pointages as $index => &$pointage) {
             if ($nombre === 1 || $index === 0) {
@@ -65,7 +66,8 @@ final class PointageTypeService
                 (string) ($pointage['date_pointage'] ?? ''),
                 $plage,
                 $type,
-                $toleranceOverride
+                $toleranceOverride,
+                $type === 'BREAK_OUT' ? $finFenetreDebutPause : null
             );
         }
         unset($pointage);
@@ -108,6 +110,8 @@ final class PointageTypeService
         });
 
         $references = $this->referencesHoraires($plagesHoraires);
+        $plagesParType = $this->indexerPlages($plagesHoraires);
+        $finFenetreDebutPause = $this->finFenetreDebutPause($plagesParType['BREAK_IN'] ?? []);
         if ($references === []) {
             foreach ($pointages as &$pointage) {
                 $pointage['type_evenement'] = self::TYPE_INCONNU;
@@ -148,7 +152,8 @@ final class PointageTypeService
                 (string) ($pointage['date_pointage'] ?? ''),
                 ['heure' => $reference['heure'], 'tolerance_min' => $reference['tolerance_min']],
                 $type,
-                $toleranceOverride
+                $toleranceOverride,
+                $type === 'BREAK_OUT' ? $finFenetreDebutPause : null
             );
         }
         unset($pointage);
@@ -220,13 +225,34 @@ final class PointageTypeService
     }
 
     /**
+     * @param list<array<string, mixed>> $plagesFinPause
+     */
+    private function finFenetreDebutPause(array $plagesFinPause): ?int
+    {
+        $plage = $this->premierePlage($plagesFinPause);
+        if ($plage === null || ! is_string($plage['debut'] ?? null) || ! is_string($plage['fin'] ?? null)) {
+            return null;
+        }
+
+        $debut = $this->heureEnMinutes($plage['debut']);
+        $fin = $this->heureEnMinutes($plage['fin']);
+        if ($debut === null || $fin === null || $fin <= $debut) {
+            return null;
+        }
+
+        // One-minute pause ranges encode the return target at their start.
+        return $fin - $debut <= 1 ? $debut : $fin;
+    }
+
+    /**
      * @param array<string, mixed>|null $plage
      */
     private function calculerStatut(
         string $datePointage,
         ?array $plage,
         string $type,
-        ?int $toleranceOverride
+        ?int $toleranceOverride,
+        ?int $finFenetreDebutPause = null
     ): string
     {
         if ($plage === null) {
@@ -260,6 +286,13 @@ final class PointageTypeService
         }
 
         $ecart = $minutesPointage - $minutesReference;
+        if ($type === 'BREAK_OUT'
+            && $finFenetreDebutPause !== null
+            && $ecart > $tolerance
+            && $minutesPointage <= $finFenetreDebutPause
+        ) {
+            return 'VALIDE';
+        }
         if ($ecart > $tolerance) {
             return 'RETARD';
         }
