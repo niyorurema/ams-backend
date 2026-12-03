@@ -114,6 +114,44 @@ final class PointageTypeServiceTest extends CIUnitTestCase
         }
     }
 
+    public function testBreakStartIsValidUntilTheScheduledBreakReturnTime(): void
+    {
+        $service = new PointageTypeService();
+        $horaires = $this->horairesObr();
+        $pointages = [
+            ['id' => 1, 'date_pointage' => '2026-10-03 07:30:00'],
+            ['id' => 2, 'date_pointage' => '2026-10-03 12:16:00'],
+            ['id' => 3, 'date_pointage' => '2026-10-03 14:00:00'],
+            ['id' => 4, 'date_pointage' => '2026-10-03 17:30:00'],
+        ];
+
+        $resultat = $service->determinerTypesEtStatuts($pointages, $horaires);
+        $this->assertSame('BREAK_OUT', $resultat[1]['type_evenement']);
+        $this->assertSame('VALIDE', $resultat[1]['statut_calcul']);
+
+        $simulation = $service->simulerTypesEtStatutsParPlage([
+            ['id' => 5, 'date_pointage' => '2026-10-03 12:16:00'],
+        ], $horaires);
+        $this->assertSame('BREAK_OUT', $simulation[0]['type_evenement']);
+        $this->assertSame('VALIDE', $simulation[0]['statut_calcul']);
+
+        $plagesObr = [
+            ['type' => 'CHECK_IN', 'debut' => '00:00', 'fin' => '07:30', 'tolerance_min' => 10],
+            ['type' => 'BREAK_OUT', 'debut' => '12:00', 'fin' => '12:01', 'tolerance_min' => 0],
+            ['type' => 'BREAK_IN', 'debut' => '14:00', 'fin' => '14:01', 'tolerance_min' => 10],
+            ['type' => 'CHECK_OUT', 'debut' => '17:30', 'fin' => '23:59', 'tolerance_min' => 0],
+        ];
+        $resultatObr = $service->determinerTypesEtStatuts($pointages, $plagesObr);
+        $this->assertSame('VALIDE', $resultatObr[1]['statut_calcul']);
+
+        $apresFenetre = $service->determinerTypesEtStatuts([
+            ['id' => 6, 'date_pointage' => '2026-10-03 07:30:00'],
+            ['id' => 7, 'date_pointage' => '2026-10-03 14:01:00'],
+            ['id' => 8, 'date_pointage' => '2026-10-03 17:30:00'],
+        ], $horaires);
+        $this->assertSame('RETARD', $apresFenetre[1]['statut_calcul']);
+    }
+
     public function testToleranceOverrideChangesOnlyCalculatedStatus(): void
     {
         $service = new PointageTypeService();
