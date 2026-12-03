@@ -266,7 +266,7 @@ final class PointageTypeService
         }
 
         $heureReference = $plage['heure'] ?? (
-            in_array($type, ['CHECK_OUT', 'BREAK_IN'], true)
+            $type === 'BREAK_IN'
                 ? ($plage['fin'] ?? null)
                 : ($plage['debut'] ?? null)
         );
@@ -292,6 +292,9 @@ final class PointageTypeService
             && $minutesPointage <= $finFenetreDebutPause
         ) {
             return 'VALIDE';
+        }
+        if ($type === 'CHECK_OUT') {
+            return $ecart < -$tolerance ? 'ANORMAL' : 'VALIDE';
         }
         if ($ecart > $tolerance) {
             return 'RETARD';
@@ -330,7 +333,7 @@ final class PointageTypeService
                 continue;
             }
             $heure = $plage['heure'] ?? (
-                in_array($type, ['CHECK_OUT', 'BREAK_IN'], true)
+                $type === 'BREAK_IN'
                     ? ($plage['fin'] ?? null)
                     : ($plage['debut'] ?? null)
             );

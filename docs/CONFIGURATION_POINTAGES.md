@@ -7,8 +7,9 @@ Les administrateurs et les ressources humaines configurent les pointages depuis 
 - Les jours travaillés sont enregistrés dans la configuration du tenant.
 - L'horaire par défaut s'applique lorsqu'aucun horaire individuel ni shift n'est affecté à l'employé. Les affectations existantes ne sont pas modifiées par la mise à jour de l'horaire par défaut.
 - Chaque plage définit un type de pointage, une heure de début, une heure de fin et une tolérance en minutes.
-- L'heure de référence est le début de la plage pour l'arrivée et le début de pause, et la fin de la plage pour la fin de pause et le départ.
-- La tolérance d'une plage détermine à partir de combien de minutes de retard une arrivée ou une fin de pause est signalée. Les shifts conservent leur tolérance de calcul actuelle.
+- L'heure de référence est le début de la plage pour l'arrivée, le début de pause et le départ; la fin de la plage sert de référence pour la fin de pause.
+- La tolérance d'une plage détermine à partir de combien de minutes de retard une arrivée ou une fin de pause est signalée, et à partir de quand un départ anticipé est anormal. Les shifts conservent leur tolérance de calcul actuelle.
+- Pour le statut individuel d'un départ (`CHECK_OUT`), un pointage à l'heure de début de sa plage ou plus tard est `VALIDE`; un départ trop anticipé au-delà de la tolérance est `ANORMAL`.
 - Pour le statut individuel d'un début de pause (`BREAK_OUT`), un pointage après l'heure cible reste valide jusqu'à l'heure attendue du retour (`BREAK_IN`). Pour une plage de retour technique d'une minute, son heure de début représente cette heure attendue. Au-delà, le statut de retard reprend la tolérance configurée du début de pause.
 
 ## Dossier personnel
